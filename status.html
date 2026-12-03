@@ -1,0 +1,30 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>حالة المصنع</title>
+<style>
+:root{--bg:#0e1411;--card:#17211b;--tx:#f2ede2;--mut:#9fb0a6;--g:#3ecf8e;--r:#ff6b57;--b:#ffcc55;--q:#7aa2ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:"Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,sans-serif;line-height:1.7}
+header{padding:28px 18px 8px;max-width:720px;margin:auto}h1{margin:0;font-size:26px}.up{color:var(--mut);font-size:13px;margin-top:4px}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.chip{padding:4px 12px;border-radius:99px;font-size:13px;font-weight:700;background:#1f2c24}
+main{max-width:720px;margin:auto;padding:8px 14px 60px;display:grid;gap:12px}
+.card{background:var(--card);border-radius:16px;padding:16px 16px 14px;border-inline-start:6px solid var(--c)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.name{font-weight:800;font-size:18px}
+.st{font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;color:#0e1411;background:var(--c);white-space:nowrap}
+.row{margin-top:8px;font-size:14px}.lb{color:var(--mut);font-size:12px;display:block}.tm{color:var(--mut);font-size:12px}
+.running{--c:var(--b)}.done{--c:var(--g)}.blocked{--c:var(--r)}.queued{--c:var(--q)}
+.err{padding:20px;text-align:center;color:var(--mut)}
+</style></head><body>
+<header><h1>حالة المصنع</h1><div class="up" id="up">جاري التحميل...</div><div class="sum" id="sum"></div></header>
+<main id="m"></main>
+<script>
+const L={running:'شغّال',done:'تم',blocked:'متوقف',queued:'بالدور'};
+function ago(iso){const s=(Date.now()-new Date(iso))/1000;if(s<90)return'الحين';const m=Math.round(s/60);if(m<60)return'قبل '+m+' دقيقة';const h=Math.round(m/60);if(h<24)return'قبل '+h+' ساعة';return'قبل '+Math.round(h/24)+' يوم'}
+function fmt(iso){return new Date(iso).toLocaleString('ar-SA-u-nu-latn',{timeZone:'Asia/Riyadh',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+fetch('status.json?t='+Date.now()).then(r=>r.json()).then(d=>{
+ document.getElementById('up').textContent='آخر تحديث: '+fmt(d.updated)+' ('+ago(d.updated)+')';
+ const cnt={};d.lines.forEach(l=>cnt[l.status]=(cnt[l.status]||0)+1);
+ document.getElementById('sum').innerHTML=Object.keys(L).filter(k=>cnt[k]).map(k=>`<span class="chip ${k}" style="color:var(--c)">${L[k]} ${cnt[k]}</span>`).join('');
+ document.getElementById('m').innerHTML=d.lines.map(l=>`<section class="card ${l.status}"><div class="top"><div class="name">${esc(l.name)}</div><span class="st">${L[l.status]}</span></div>
+ <div class="row"><span class="lb">آخر إنجاز <span class="tm">· ${fmt(l.at)} (${ago(l.at)})</span></span>${esc(l.achievement)}</div>
+ <div class="row"><span class="lb">الخطوة الجاية</span>${esc(l.next)}</div></section>`).join('');
+}).catch(()=>{document.getElementById('m').innerHTML='<div class="err">تعذر تحميل الحالة</div>'});
+</script></body></html>
